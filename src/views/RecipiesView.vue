@@ -7,14 +7,21 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 const recipies = ref([]);
 const response = ref(null);
+const params = ref({
+  sort: null,
+  search: null,
+  calorie: null,
+  time: null,
+})
 
-const current_page = computed(() => {
-  return (
-    response.current_page + response.per_page * (response.current_page - 1)
-  );
-});
-
-const next_page = computed(() => {});
+const sorts = [
+  { value: "newest_desc", title: "Дата создания: новые сверху" },
+  { value: "newest_asc", title: "Дата создания: старые сверху" },
+  { value: "calorie_asc", title: "Калорийность: по возрастанию" },
+  { value: "calorie_desc", title: "Калорийность: по убыванию" },
+  { value: "time_asc", title: "Время приготовления: по возрастанию" },
+  { value: "time_desc", title: "Время приготовления: по убыванию" },
+];
 
 const itemView = (data) => {
   router.push({
@@ -23,16 +30,49 @@ const itemView = (data) => {
   });
 };
 
-onBeforeMount(async () => {
+const loadData = async () => {
   try {
-    const res = await fetchApi("recipes");
+    const query = new URLSearchParams();
+
+    if (params.value.sort) {
+      query.set("sort", params.value.sort);
+    }
+
+    if (params.value.search) {
+      query.set("q", params.value.search);
+    }
+
+    if (params.value.calorie) {
+      query.set("calorie_max", params.value.calorie);
+    }
+    if (params.value.time) {
+      query.set("time_max", params.value.time);
+    }
+
+    const res = await fetchApi(
+      `recipes${query.toString() ? "?" + query.toString() : ""}`,
+    );
     recipies.value = [];
     if (res?.data && res.data.length) {
       recipies.value = res?.data;
       response.value = res;
     }
     console.log(res);
-  } catch (error) {}
+  } catch (error) {
+    console.log(error.message);
+  }
+};
+
+const next_page = computed(() => {
+  return (
+    response.current_page + response.per_page * (response.current_page - 1)
+  );
+});
+
+const goFirst = () => {};
+
+onBeforeMount(async () => {
+  await loadData();
 });
 </script>
 <template>
@@ -42,24 +82,26 @@ onBeforeMount(async () => {
         <aside class="surface-card h-100">
           <div class="mb-3">
             <label class="form-label" for="sort">Сортировка</label>
-            <select class="form-select" id="sort">
-              <option value="newest_desc" selected>
-                Дата создания: новые сверху
-              </option>
-              <option value="newest_asc">Дата создания: старые сверху</option>
-              <option value="calorie_asc">Калорийность: по возрастанию</option>
-              <option value="calorie_desc">Калорийность: по убыванию</option>
-              <option value="time_asc">
-                Время приготовления: по возрастанию
-              </option>
-              <option value="time_desc">
-                Время приготовления: по убыванию
+            <select
+              v-model="params.sort"
+              @change="loadData"
+              class="form-select"
+              id="sort"
+            >
+              <option
+                v-for="item in sorts"
+                :value="item.value"
+                :selected="item.value === sort"
+              >
+                {{ item.title }}
               </option>
             </select>
           </div>
           <div class="mb-3">
             <label class="form-label" for="q">Поиск</label>
             <input
+              v-model.trim="params.search"
+              @blur="loadData"
               class="form-control"
               id="q"
               type="search"
@@ -70,6 +112,8 @@ onBeforeMount(async () => {
             <div class="col-6 col-xl-12">
               <label class="form-label" for="calorieMax">Ккал, до</label>
               <input
+                v-model.number="params.calorie"
+                @blur="loadData"
                 class="form-control"
                 id="calorieMax"
                 type="number"
@@ -78,7 +122,14 @@ onBeforeMount(async () => {
             </div>
             <div class="col-6 col-xl-12">
               <label class="form-label" for="timeMax">Время, до (мин)</label>
-              <input class="form-control" id="timeMax" type="number" min="1" />
+              <input
+                v-model.number="params.time"
+                @blur="loadData"
+                class="form-control"
+                id="timeMax"
+                type="number"
+                min="1"
+              />
             </div>
           </div>
         </aside>
@@ -127,16 +178,20 @@ onBeforeMount(async () => {
               </li>
               <li
                 class="page-item"
-                :class="{ active: current_page === response.current_page }"
+                :class="{
+                  active: response.current_page === response.current_page,
+                }"
                 aria-current="page"
               >
-                <span class="page-link">{{ current_page }}</span>
+                <span class="page-link">{{ response.current_page }}</span>
               </li>
               <li
                 class="page-item"
                 :class="{ active: next_page === response.current_page }"
               >
-                <a class="page-link" href="#">{{ next_page }}</a>
+                <a class="page-link" href="#">{{
+                  response.current_page + 1
+                }}</a>
               </li>
               <li class="page-item"><a class="page-link" href="#">»</a></li>
             </ul>
