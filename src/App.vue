@@ -1,10 +1,10 @@
 <script setup>
 import { RouterLink, RouterView } from "vue-router";
 import MainLayout from "./layouts/MainLayout.vue";
-import { onBeforeMount } from "vue";
+import { onBeforeMount, Teleport } from "vue";
 import { token } from "./config.js";
 import { useUserStore } from "./stores/userStore.js";
-//http://uikrsgz-m15.prof.ru/
+import ToastItem from "./layouts/ToastItem.vue";
 
 onBeforeMount(() => {
   const _token = localStorage.getItem("token");
@@ -16,21 +16,12 @@ onBeforeMount(() => {
 </script>
 
 <template>
-  <!-- <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header> -->
   <MainLayout>
     <RouterView />
   </MainLayout>
+  <Teleport to="body" v-if="false">
+    <ToastItem></ToastItem>
+  </Teleport>
 </template>
 
 <style scoped>

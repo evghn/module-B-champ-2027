@@ -1,7 +1,6 @@
 <script setup>
 import { useUserStore } from "@/stores/userStore";
 import { RouterLink, useRouter } from "vue-router";
-import ToastItem from "./ToastItem.vue";
 
 const userStore = useUserStore();
 const router = useRouter();
@@ -35,11 +34,11 @@ const logout = async () => {
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
             >Все рецепты</RouterLink
           >
-          <RouterLink 
+          <RouterLink
             to="/constructor"
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
             >Конструктор</RouterLink
-          >          
+          >
         </div>
         <div class="ms-auto d-flex flex-wrap gap-2">
           <div v-if="!userStore.isAuth" class="ms-auto d-flex flex-wrap gap-2">
@@ -67,7 +66,7 @@ const logout = async () => {
         </div>
       </nav>
     </div>
-    <ToastItem v-if="router.name === 'recipies'"></ToastItem>
+
     <div class="container page-shell">
       <slot></slot>
     </div>
