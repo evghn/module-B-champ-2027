@@ -12,46 +12,63 @@ const params = ref({
   search: null,
   calorie: null,
   time: null,
-})
+});
 
-const sorts = [
-  { value: "newest_desc", title: "Дата создания: новые сверху" },
-  { value: "newest_asc", title: "Дата создания: старые сверху" },
-  { value: "calorie_asc", title: "Калорийность: по возрастанию" },
-  { value: "calorie_desc", title: "Калорийность: по убыванию" },
-  { value: "time_asc", title: "Время приготовления: по возрастанию" },
-  { value: "time_desc", title: "Время приготовления: по убыванию" },
-];
+const page1 = computed(() => {
+  if (response.value) {
+    if (response.value.current_page === response.value.last_page) {
+      return response.value.current_page - 1;
+    }
+    return response.value.current_page;
+  }
+  return 1;
+});
 
-const itemView = (data) => {
-  router.push({
-    name: "recipe",
-    params: { id: data.id },
-  });
+const page2 = computed(() => {
+  if (response.value) {
+    if (response.value.current_page === response.value.last_page) {
+      return response.value.current_page;
+    }
+    return response.value.current_page + 1;
+  }
+
+  return 2;
+});
+
+const getLink = (page = null) => {
+  const query = new URLSearchParams();
+
+  if (params.value.sort) {
+    query.set("sort", params.value.sort);
+  }
+
+  if (params.value.search) {
+    query.set("q", params.value.search);
+  }
+
+  if (params.value.calorie) {
+    query.set("calorie_max", params.value.calorie);
+  }
+  
+  if (params.value.time) {
+    query.set("time_max", params.value.time);
+  }
+
+  if (page) {
+    query.set("page", page);
+  }
+
+  return query.toString();
 };
 
-const loadData = async () => {
-  try {
-    const query = new URLSearchParams();
+const loadData = async (url = null) => {
+  try {    
+    const res = !url
+      ? await fetchApi(
+          `recipes?${getLink()}`,
+        )
+      : await fetchApi(`recipes?${String(url).includes("?") ?  url.split("?")[1] : url}`);
 
-    if (params.value.sort) {
-      query.set("sort", params.value.sort);
-    }
-
-    if (params.value.search) {
-      query.set("q", params.value.search);
-    }
-
-    if (params.value.calorie) {
-      query.set("calorie_max", params.value.calorie);
-    }
-    if (params.value.time) {
-      query.set("time_max", params.value.time);
-    }
-
-    const res = await fetchApi(
-      `recipes${query.toString() ? "?" + query.toString() : ""}`,
-    );
     recipies.value = [];
     if (res?.data && res.data.length) {
       recipies.value = res?.data;
@@ -61,15 +78,19 @@ const loadData = async () => {
   } catch (error) {
     console.log(error.message);
   }
+}
+
+const goLink = async(page) => {
+  await loadData(getLink(page))
 };
 
-const next_page = computed(() => {
-  return (
-    response.current_page + response.per_page * (response.current_page - 1)
-  );
-});
+const goFirst = async () => {
+  await loadData(response.value.first_page_url);
+};
 
-const goFirst = () => {};
+const goLast = async () => {
+  await loadData(response.value.last_page_url);
+};
 
 onBeforeMount(async () => {
   await loadData();
@@ -84,16 +105,21 @@ onBeforeMount(async () => {
             <label class="form-label" for="sort">Сортировка</label>
             <select
               v-model="params.sort"
-              @change="loadData"
+              @change="loadData()"
               class="form-select"
               id="sort"
             >
-              <option
-                v-for="item in sorts"
-                :value="item.value"
-                :selected="item.value === sort"
-              >
-                {{ item.title }}
+              <option value="newest_desc" selected>
+                Дата создания: новые сверху
+              </option>
+              <option value="newest_asc">Дата создания: старые сверху</option>
+              <option value="calorie_asc">Калорийность: по возрастанию</option>
+              <option value="calorie_desc">Калорийность: по убыванию</option>
+              <option value="time_asc">
+                Время приготовления: по возрастанию
+              </option>
+              <option value="time_desc">
+                Время приготовления: по убыванию
               </option>
             </select>
           </div>
@@ -101,7 +127,7 @@ onBeforeMount(async () => {
             <label class="form-label" for="q">Поиск</label>
             <input
               v-model.trim="params.search"
-              @blur="loadData"
+              @blur="loadData()"
               class="form-control"
               id="q"
               type="search"
@@ -113,7 +139,8 @@ onBeforeMount(async () => {
               <label class="form-label" for="calorieMax">Ккал, до</label>
               <input
                 v-model.number="params.calorie"
-                @blur="loadData"
+                @blur="loadData()"
+                @change="loadData()"
                 class="form-control"
                 id="calorieMax"
                 type="number"
@@ -124,7 +151,8 @@ onBeforeMount(async () => {
               <label class="form-label" for="timeMax">Время, до (мин)</label>
               <input
                 v-model.number="params.time"
-                @blur="loadData"
+                @blur="loadData()"
+                @change="loadData()"
                 class="form-control"
                 id="timeMax"
                 type="number"
@@ -166,45 +194,45 @@ onBeforeMount(async () => {
             <RecipeItem
               v-for="(item, key) in recipies"
               :key
-              :item="item"
-              @item-view="itemView"
+              :item="item"              
             ></RecipeItem>
           </div>
 
           <nav class="mt-4" aria-label="Страницы">
             <ul class="pagination justify-content-center">
-              <li class="page-item disabled">
-                <span class="page-link">«</span>
+              <li
+                @click="goFirst()"
+                class="page-item"
+                :class="{ disabled: response.current_page > 1 }"
+              >
+                <a @click.prevent="" class="page-link" href="">«</a>
               </li>
               <li
                 class="page-item"
                 :class="{
-                  active: response.current_page === response.current_page,
+                  active: response.current_page === page1,
                 }"
+                @click="goLink(page1)"
                 aria-current="page"
               >
-                <span class="page-link">{{ response.current_page }}</span>
+                <span class="page-link">{{ page1 }}</span>
               </li>
               <li
                 class="page-item"
-                :class="{ active: next_page === response.current_page }"
+                :class="{
+                  active: response.current_page === page2,
+                }"
+                @click="goLink(page2)"
               >
-                <a class="page-link" href="#">{{
-                  response.current_page + 1
-                }}</a>
+                <a class="page-link" href="#">{{ page2 }}</a>
               </li>
-              <li class="page-item"><a class="page-link" href="#">»</a></li>
+              <li @click="goLast()" class="page-item">
+                <a @click.prevent="" class="page-link" href="">»</a>
+              </li>
             </ul>
             <p class="text-center small text-secondary mb-0">
-              Показаны
-              {{
-                response.current_page +
-                response.per_page * (response.current_page - 1)
-              }}-{{
-                response.per_page +
-                response.per_page * (response.current_page - 1)
-              }}
-              из {{ response.total }}
+              Показаны {{ response.from }}-{{ response.to }} из
+              {{ response.total }}
             </p>
           </nav>
         </div>

@@ -1,11 +1,16 @@
 <script setup>
 import { formatCoockTime, formatTime } from "@/config";
+import { useRouter } from "vue-router";
 
+const router = useRouter();
 const { item } = defineProps(["item"]);
-const emit = defineEmits(["item-view"]);
+
 
 const view = () => {
-  emit("item-view", { id: item.id, title: item.name });
+   router.push({
+    name: "recipe",
+    params: { id: item.id },
+  });
 };
 </script>
 <template>

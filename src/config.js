@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-const MAIN_URL = "https://uikrsgz-m15.prof.ru";
+const MAIN_URL = "https://module-v";
 export const URL_API = `${MAIN_URL}/api`;
 // export const URL_API = `/recipe-api`;
 export const token = ref(null);
