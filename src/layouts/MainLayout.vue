@@ -35,11 +35,11 @@ const logout = async () => {
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
             >Все рецепты</RouterLink
           >
-          <a
+          <RouterLink 
+            to="/constructor"
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
-            href="constructor.html"
-            >Конструктор</a
-          >
+            >Конструктор</RouterLink
+          >          
         </div>
         <div class="ms-auto d-flex flex-wrap gap-2">
           <div v-if="!userStore.isAuth" class="ms-auto d-flex flex-wrap gap-2">
