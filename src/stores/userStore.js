@@ -55,12 +55,16 @@ export const useUserStore = defineStore("user", () => {
 
   const getUser = async () => {
     try {
-      const res = await fetchApi("user", null, { isAuth: true });
-      if (res.ok) {
-        user.value = res;
-      } else {
-        await logout();
+      const _token = localStorage.getItem("token");
+      if (_token) {
+        token.value = _token;
+        const res = await fetchApi("user");
+        if (res.ok) {
+          user.value = res;
+          return;
+        }
       }
+      await logout();
     } catch {}
   };
 

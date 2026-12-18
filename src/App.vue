@@ -7,12 +7,7 @@ import { useUserStore } from "./stores/userStore.js";
 import ToastItem from "./layouts/ToastItem.vue";
 
 onBeforeMount(() => {
-  const _token = localStorage.getItem("token");
-  if (_token) {
-    token.value = _token;
-    useUserStore().getUser();
-  }
-});
+  useUserStore().getUser();
 </script>
 
 <template>
