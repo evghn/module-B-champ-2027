@@ -8,6 +8,7 @@ import ToastItem from "./layouts/ToastItem.vue";
 
 onBeforeMount(() => {
   useUserStore().getUser();
+});
 </script>
 
 <template>
