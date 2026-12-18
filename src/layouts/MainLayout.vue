@@ -28,13 +28,14 @@ const logout = async () => {
           ><span>RecipeFlow</span>
         </RouterLink>
 
-        <div v-if="userStore.user" class="ms-auto d-flex flex-wrap gap-2">
+        <div  class="ms-auto d-flex flex-wrap gap-2">
           <RouterLink
             to="/recipes"
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
             >Все рецепты</RouterLink
           >
           <RouterLink
+          v-if="userStore.user"
             to="/constructor"
             class="btn btn-outline-secondary rounded-pill px-3 nav-pill"
             >Конструктор</RouterLink

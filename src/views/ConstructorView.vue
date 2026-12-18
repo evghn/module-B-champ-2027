@@ -1,6 +1,6 @@
 <script setup>
 import { fetchApi } from "@/config";
-import { computed, onBeforeMount, ref } from "vue";
+import { computed, onBeforeMount, ref, watch } from "vue";
 
 const items = ref([]);
 const selectItems = ref([]);
@@ -10,20 +10,68 @@ const dragItem = ref();
 
 const ingredients = computed(() => {
   return items.value.filter((item) =>
-    item.name.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
+    item.name.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
+    && !selectItems.value.some(_item => _item.id === item.id)
   );
 });
+
+const onDragStart = (item) => {
+  dragItem.value = item;
+};
+
+const onDrop = (to) => {
+  const item = dragItem.value
+  if (!item) return
+
+  const inSelectList = selectItems.value.some(_item => _item.id === item.id)
+  if (to === "selectList") {
+    if (!inSelectList) {
+      selectItems.value.push(item);
+    }
+  } else if (inSelectList) {
+      selectItems.value = selectItems.value.filter(_item => _item.id !== item.id)
+  }
+};
+
+watch(
+  () => selectItems.value,
+  async (newVal) => {    
+    if (newVal.length) {
+      const query = new URLSearchParams();
+      
+      query.set("per_page", 1000);      
+      query.set("ingredients", newVal.reduce((list, item) => { 
+        list.push(item.name);
+        return list
+      }, []).join(","));
+
+      const res = await fetchApi(`recipes?${query.toString()}`);
+      console.log(res);
+      
+      if (res && res.data.length) {
+        recipes.value = res.data;
+        console.log(recipes.value);
+        
+        return
+      }
+    } 
+    
+      recipes.value = [];
+    
+  },
+  {
+    deep: true,
+  }
+)
 
 onBeforeMount(async () => {
   try {
     const res = await fetchApi("ingredients");
-    console.log(res);
-
     if (Array.isArray(res) && res.length) {
       items.value = res;
     }
   } catch (error) {
-    console.log(error);
+    // console.log(error);
   }
 });
 </script>
@@ -51,12 +99,17 @@ onBeforeMount(async () => {
           placeholder="Найти ингредиент"
           aria-label="Найти ингредиент"
         />
-        <div class="dropzone-mock mb-3">
+        <div
+          @dragover.prevent
+          @drop="onDrop('list0')"
+          class="dropzone-mock mb-3"
+        >
           <div
             v-for="(item, key) in ingredients"
             :key
             class="ingredient-pill"
             draggable="true"
+            @dragstart="onDragStart(item)"
           >
             {{ item.name }}
           </div>
@@ -71,12 +124,17 @@ onBeforeMount(async () => {
         <div class="section-title">
           <h2 class="h4 mb-0">Выбранные ингредиенты</h2>
         </div>
-        <div class="dropzone-mock drag-over">
+        <div
+          @dragover.prevent 
+          @drop="onDrop('selectList')" 
+          class="dropzone-mock drag-over"
+        >
           <div
             v-for="(item, key) in selectItems"
             :key
             class="ingredient-pill selected"
             draggable="true"
+            @dragstart="onDragStart(item)"
           >
             {{ item.name }}
           </div>
@@ -91,28 +149,29 @@ onBeforeMount(async () => {
       <section class="constructor-panel p-4 h-100">
         <div v-if="recipes.length" class="section-title">
           <h2 class="h4 mb-0">Совпадающие рецепты</h2>
-          <span class="badge badge-soft rounded-pill">Найдено: 1</span>
+          <span class="badge badge-soft rounded-pill">Найдено: {{ recipes.length }}</span>
         </div>
         <div v-for="(item, key) in recipes" :key class="surface-card mb-3">
           <div class="d-flex justify-content-between gap-3">
             <div>
-              <h3 class="h5 mb-1">Крем-суп из тыквы</h3>
+              <h3 class="h5 mb-1">{{ item.name }}</h3>
               <p class="text-secondary small mb-2">
-                Нежный суп с кокосовым молоком, запечённой тыквой и чесноком.
+                {{ item.description }}
               </p>
             </div>
             <span class="badge badge-green rounded-pill align-self-start"
-              >180 ккал</span
+              >{{ item.calorie }} ккал</span
             >
           </div>
           <a
+            @click.prevent="goRecipe(item.id)"
             class="btn btn-outline-secondary rounded-pill btn-sm"
-            href="recipe-view.html"
+            href=""
             >Открыть</a
           >
         </div>
         <div
-          v-if="!recipes.length"
+          v-if="selectItems.length && !recipes.length"
           class="state-card text-center text-secondary"
         >
           Рецептов с выбранными ингредиентами нет

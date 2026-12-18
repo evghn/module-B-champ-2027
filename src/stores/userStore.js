@@ -49,9 +49,6 @@ export const useUserStore = defineStore("user", () => {
         return false;
       }
     } catch (error) {
-      // console.log(error);
-
-      // const       if ()
       throw new Error(error.message);
     }
   };
@@ -59,10 +56,12 @@ export const useUserStore = defineStore("user", () => {
   const getUser = async () => {
     try {
       const res = await fetchApi("user", null, { isAuth: true });
-      if (res) {
+      if (res.ok) {
         user.value = res;
+      } else {
+        await logout();
       }
-    } catch (error) {}
+    } catch {}
   };
 
   return {
